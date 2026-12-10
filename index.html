@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一眼千年：给壁画看病的人｜融合新闻作品</title>
+<style>
+  :root {
+    --ink: #17130e;
+    --ink-soft: #241e16;
+    --paper: #f4ead7;
+    --paper-dim: #d9cbb1;
+    --sand: #d9a441;
+    --cinnabar: #b4553c;
+    --jade: #7fa898;
+    --line: rgba(244, 234, 215, .18);
+    --shadow: 0 24px 70px rgba(0, 0, 0, .35);
+    --serif: "Songti SC", "STSong", "Noto Serif SC", serif;
+    --sans: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--sans);
+    line-height: 1.75;
+    overflow-x: hidden;
+  }
+  a { color: inherit; }
+  button { font-family: inherit; }
+
+  .progress {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    width: 0;
+    background: linear-gradient(90deg, var(--sand), var(--cinnabar));
+    z-index: 100;
+  }
+
+  .side-nav {
+    position: fixed;
+    right: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .side-nav a {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    border: 1px solid rgba(244,234,215,.55);
+    background: transparent;
+    transition: all .3s ease;
+  }
+  .side-nav a.active {
+    background: var(--sand);
+    border-color: var(--sand);
+    box-shadow: 0 0 0 5px rgba(217,164,65,.18);
+  }
+  .side-nav a span {
+    position: absolute;
+    right: 18px;
+    opacity: 0;
+    pointer-events: none;
+    font-size: 11px;
+    letter-spacing: .08em;
+    white-space: nowrap;
+    transition: opacity .2s;
+  }
+  .side-nav a:hover span { opacity: .8; }
+
+  .audio-btn {
+    position: fixed;
+    left: 22px;
+    bottom: 22px;
+    z-index: 90;
+    border: 1px solid var(--line);
+    background: rgba(23,19,14,.72);
+    color: var(--paper);
+    padding: 10px 15px;
+    border-radius: 999px;
+    font-size: 12px;
+    letter-spacing: .08em;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: all .25s;
+  }
+  .audio-btn:hover { border-color: var(--sand); color: var(--sand); }
+  .audio-btn.playing { background: var(--sand); color: var(--ink); border-color: var(--sand); }
+
+  main { position: relative; }
+  .panel {
+    position: relative;
+    min-height: 100vh;
+    padding: 110px 8vw 100px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 12% 20%, rgba(217,164,65,.08), transparent 32%),
+      radial-gradient(circle at 88% 78%, rgba(127,168,152,.07), transparent 30%);
+    pointer-events: none;
+  }
+  .wrap { position: relative; max-width: 1120px; margin: 0 auto; width: 100%; }
+
+  .eyebrow {
+    font-size: 12px;
+    letter-spacing: .32em;
+    color: var(--sand);
+    text-transform: uppercase;
+    margin: 0 0 18px;
+  }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.25; }
+  h1 { font-size: clamp(44px, 7vw, 96px); margin: 0 0 22px; letter-spacing: .03em; }
+  h2 { font-size: clamp(32px, 4.5vw, 62px); margin: 0 0 22px; }
+  h3 { font-size: clamp(20px, 2vw, 28px); margin: 0 0 14px; }
+  p { margin: 0 0 16px; }
+  .lede { font-size: clamp(17px, 1.6vw, 22px); color: var(--paper-dim); max-width: 720px; }
+  .small { font-size: 13px; color: rgba(244,234,215,.55); }
+  .source { font-size: 11px; color: rgba(244,234,215,.42); letter-spacing: .02em; }
+  .gold { color: var(--sand); }
+  .red { color: var(--cinnabar); }
+  .green { color: var(--jade); }
+
+  .cover {
+    padding: 0;
+    justify-content: flex-end;
+    background: #0d0b08;
+  }
+  .cover-bg {
+    position: absolute; inset: 0;
+    background-image: url("https://dunhuang-mural.app.workbuddy.host/assets/hero-caves.jpg?sharecode=BWX7KDD6QW");
+    background-size: cover;
+    background-position: center 42%;
+    filter: saturate(.75) contrast(1.05);
+  }
+  .cover-bg::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(13,11,8,.35) 0%, rgba(13,11,8,.35) 38%, rgba(13,11,8,.93) 100%);
+  }
+  .cover-content {
+    position: relative;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 8vw 110px;
+  }
+  .cover h1 span { display: block; color: var(--sand); }
+  .cover-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    margin-top: 30px;
+    font-size: 12px;
+    color: rgba(244,234,215,.68);
+    letter-spacing: .08em;
+  }
+  .cover-meta span { border-left: 2px solid var(--cinnabar); padding-left: 10px; }
+  .scroll-hint {
+    position: absolute;
+    right: 8vw;
+    bottom: 52px;
+    text-decoration: none;
+    font-size: 11px;
+    letter-spacing: .25em;
+    color: rgba(244,234,215,.72);
+    writing-mode: vertical-rl;
+  }
+  .scroll-hint span { color: var(--sand); font-size: 20px; margin-top: 8px; }
+  .cover-credit {
+    position: absolute;
+    right: 8vw; top: 28px;
+    font-size: 10px;
+    color: rgba(244,234,215,.42);
+    letter-spacing: .05em;
+  }
+
+  .reveal { opacity: 0; transform: translateY(34px); transition: opacity .8s ease, transform .8s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+
+  .section-index {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    letter-spacing: .3em;
+    color: var(--sand);
+    margin-bottom: 22px;
+  }
+  .section-index::before { content: ""; width: 30px; height: 1px; background: var(--sand); }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    margin-top: 58px;
+  }
+  .stat {
+    background: var(--ink-soft);
+    padding: 32px 26px;
+    min-height: 160px;
+  }
+  .stat strong {
+    display: block;
+    font-family: var(--serif);
+    font-size: clamp(38px, 4vw, 60px);
+    color: var(--sand);
+    line-height: 1;
+    margin-bottom: 12px;
+  }
+  .stat span { font-size: 13px; color: var(--paper-dim); }
+  .stat em { display: block; font-style: normal; font-size: 11px; color: rgba(244,234,215,.38); margin-top: 8px; }
+
+  .split { display: grid; grid-template-columns: 1.05fr .95fr; gap: 68px; align-items: center; }
+  .figure {
+    position: relative;
+    border: 1px solid var(--line);
+    background: var(--ink-soft);
+    box-shadow: var(--shadow);
+  }
+  .figure img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .figure figcaption {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    padding: 26px 22px 16px;
+    background: linear-gradient(transparent, rgba(12,10,7,.92));
+    font-size: 11px;
+    color: rgba(244,234,215,.72);
+  }
+
+  .quote-block {
+    border-left: 3px solid var(--cinnabar);
+    padding-left: 22px;
+    margin: 28px 0;
+    font-family: var(--serif);
+    font-size: clamp(19px, 2vw, 27px);
+    line-height: 1.6;
+    color: var(--paper);
+  }
+  .quote-block small { display: block; font-family: var(--sans); font-size: 12px; color: rgba(244,234,215,.5); margin-top: 12px; }
+
+  .disease-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 34px 0 26px; }
+  .disease-tabs button, .step-tabs button {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--paper-dim);
+    padding: 10px 20px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 13px;
+    letter-spacing: .08em;
+    transition: all .25s;
+  }
+  .disease-tabs button:hover, .step-tabs button:hover { border-color: var(--sand); color: var(--sand); }
+  .disease-tabs button.active, .step-tabs button.active {
+    background: var(--sand); color: var(--ink); border-color: var(--sand); font-weight: 700;
+  }
+  .disease-tabs button span { display: block; font-size: 11px; font-weight: 400; letter-spacing: .04em; opacity: .72; margin-top: 3px; }
+  .disease-copy .plain { color: var(--sand); font-size: 16px; line-height: 1.65; margin-bottom: 14px; }
+  .disease-copy .plain strong { font-weight: 700; }
+  .disease-card {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 50px;
+    align-items: center;
+    border: 1px solid var(--line);
+    background: rgba(36,30,22,.75);
+    padding: 34px;
+  }
+  .wall {
+    position: relative;
+    height: 250px;
+    border: 12px solid #7d5a3c;
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,.08) 0 1px, transparent 1px 48px),
+      linear-gradient(135deg, #c98b67, #9b5f45);
+    overflow: hidden;
+    box-shadow: inset 0 0 40px rgba(0,0,0,.35);
+  }
+  .wall::before {
+    content: "";
+    position: absolute; inset: 18px;
+    background-image:
+      radial-gradient(circle at 25% 30%, rgba(31,96,105,.75) 0 14px, transparent 15px),
+      radial-gradient(circle at 70% 62%, rgba(224,190,111,.7) 0 20px, transparent 21px),
+      radial-gradient(circle at 48% 78%, rgba(78,112,83,.7) 0 16px, transparent 17px),
+      linear-gradient(90deg, transparent 46%, rgba(244,234,215,.28) 47% 49%, transparent 50%);
+  }
+  .paint-flake {
+    position: absolute;
+    left: 18%; top: 18%;
+    width: 92px; height: 54px;
+    background: linear-gradient(140deg, #e6c58a, #cd825e);
+    clip-path: polygon(0 15%, 35% 0, 100% 22%, 84% 90%, 28% 100%);
+    transform-origin: top left;
+    transition: transform .6s cubic-bezier(.2,.8,.2,1), filter .6s;
+    box-shadow: 0 8px 16px rgba(0,0,0,.3);
+  }
+  .wall[data-state="flaking"] .paint-flake { transform: rotate(-16deg) translate(-8px, 10px); filter: drop-shadow(0 10px 10px rgba(0,0,0,.5)); }
+  .wall[data-state="hollow"] .paint-flake { transform: translateY(18px); filter: brightness(.75) drop-shadow(0 12px 12px rgba(0,0,0,.6)); }
+  .wall[data-state="salt"] .paint-flake { transform: scale(.96); filter: grayscale(.25) brightness(1.1); }
+  .wall[data-state="smoke"] .paint-flake { transform: none; filter: sepia(.8) brightness(.48) contrast(1.2); }
+  .wall[data-state="salt"]::after,
+  .wall[data-state="smoke"]::after {
+    content: "";
+    position: absolute; inset: 0;
+    pointer-events: none;
+  }
+  .wall[data-state="salt"]::after {
+    background: radial-gradient(circle at 60% 45%, rgba(255,255,255,.75) 0 3px, transparent 4px),
+                radial-gradient(circle at 72% 55%, rgba(255,255,255,.6) 0 2px, transparent 3px),
+                radial-gradient(circle at 38% 68%, rgba(255,255,255,.6) 0 2px, transparent 3px);
+  }
+  .wall[data-state="smoke"]::after { background: linear-gradient(120deg, rgba(20,14,8,.85), rgba(70,48,26,.55)); mix-blend-mode: multiply; }
+  .disease-copy ul { padding-left: 18px; color: var(--paper-dim); font-size: 14px; }
+  .disease-copy li { margin-bottom: 8px; }
+
+  .step-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+  .step-tabs button { padding: 8px 14px; font-size: 12px; }
+  .step-detail {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 28px;
+    border-top: 1px solid var(--line);
+    padding-top: 28px;
+    min-height: 180px;
+  }
+  .step-num { font-family: var(--serif); font-size: 58px; color: var(--sand); line-height: 1; }
+  .step-detail p { color: var(--paper-dim); max-width: 760px; }
+  .step-detail .tool { display: inline-block; margin-top: 8px; padding: 4px 10px; border: 1px solid var(--line); font-size: 11px; color: var(--jade); letter-spacing: .06em; }
+
+  .video-grid { display: grid; grid-template-columns: 1.5fr .7fr; gap: 42px; align-items: start; }
+  .video-box { position: relative; border: 1px solid var(--line); box-shadow: var(--shadow); background: #000; }
+  video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+  .video-note { margin-top: 12px; font-size: 11px; color: rgba(244,234,215,.45); }
+  .quote-card {
+    border: 1px solid var(--line);
+    padding: 22px 20px;
+    margin-bottom: 14px;
+    background: rgba(36,30,22,.55);
+  }
+  .quote-card p { font-family: var(--serif); font-size: 17px; margin-bottom: 8px; }
+  .quote-card cite { font-style: normal; font-size: 11px; color: var(--sand); }
+
+  .chart-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 46px; align-items: center; }
+  .chart-card { border: 1px solid var(--line); padding: 28px; background: rgba(36,30,22,.62); }
+  .bar-row { margin-bottom: 24px; }
+  .bar-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; color: var(--paper-dim); }
+  .bar-label strong { color: var(--sand); }
+  .bar-track { height: 10px; background: rgba(244,234,215,.12); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--jade), var(--sand)); border-radius: 999px; transition: width 1.4s cubic-bezier(.2,.8,.2,1); }
+  .donut-wrap { display: flex; align-items: center; gap: 26px; }
+  .donut {
+    width: 150px; height: 150px; border-radius: 50%;
+    background: conic-gradient(var(--sand) 0 62%, rgba(244,234,215,.14) 62% 100%);
+    display: grid; place-items: center;
+    flex: none;
+  }
+  .donut::before {
+    content: "62%";
+    width: 106px; height: 106px; border-radius: 50%;
+    background: var(--ink-soft);
+    display: grid; place-items: center;
+    font-family: var(--serif); font-size: 28px; color: var(--sand);
+  }
+  .metric-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 34px; }
+  .metric { background: var(--ink-soft); padding: 20px; }
+  .metric strong { display: block; font-family: var(--serif); font-size: 28px; color: var(--paper); margin-bottom: 4px; }
+  .metric span { font-size: 11px; color: rgba(244,234,215,.5); }
+
+  .gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 44px; }
+  .gallery-item {
+    position: relative;
+    border: 1px solid var(--line);
+    overflow: hidden;
+    cursor: pointer;
+    background: var(--ink-soft);
+    aspect-ratio: 4 / 3;
+  }
+  .gallery-item img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+  .gallery-item:hover img { transform: scale(1.06); }
+  .gallery-item figcaption {
+    position: absolute; inset: auto 0 0 0;
+    padding: 28px 12px 10px;
+    background: linear-gradient(transparent, rgba(10,8,6,.9));
+    font-size: 11px;
+    color: rgba(244,234,215,.8);
+  }
+  .lightbox {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(8,6,4,.94);
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 5vw;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox-inner { max-width: 980px; width: 100%; }
+  .lightbox img { width: 100%; max-height: 76vh; object-fit: contain; }
+  .lightbox p { margin-top: 14px; font-size: 12px; color: var(--paper-dim); }
+  .lightbox button { position: absolute; top: 26px; right: 32px; background: none; border: 1px solid var(--line); color: var(--paper); width: 38px; height: 38px; cursor: pointer; font-size: 18px; }
+
+  .ending { text-align: center; }
+  .ending .big-quote {
+    font-family: var(--serif);
+    font-size: clamp(36px, 6vw, 78px);
+    color: var(--sand);
+    margin: 20px 0 38px;
+    letter-spacing: .08em;
+  }
+  .ending .closing { max-width: 680px; margin: 0 auto 40px; color: var(--paper-dim); }
+  .source-list {
+    margin-top: 54px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    text-align: left;
+    font-size: 11px;
+    color: rgba(244,234,215,.42);
+    line-height: 1.9;
+  }
+  .source-list a { color: rgba(244,234,215,.62); text-decoration: none; border-bottom: 1px dotted rgba(244,234,215,.25); }
+  .source-list a:hover { color: var(--sand); }
+
+  @media (max-width: 900px) {
+    .panel { padding: 86px 6vw 80px; }
+    .cover-content { padding: 0 6vw 90px; }
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .split, .video-grid, .chart-grid { grid-template-columns: 1fr; gap: 34px; }
+    .disease-card { grid-template-columns: 1fr; gap: 24px; padding: 22px; }
+    .gallery { grid-template-columns: repeat(2, 1fr); }
+    .side-nav { display: none; }
+    .audio-btn { left: 14px; bottom: 14px; }
+  }
+  @media (max-width: 520px) {
+    .stat-grid { grid-template-columns: 1fr; }
+    .gallery { grid-template-columns: 1fr; }
+    .metric-list { grid-template-columns: 1fr; }
+    .donut-wrap { flex-direction: column; text-align: center; }
+    .step-detail { grid-template-columns: 60px 1fr; gap: 14px; }
+    .step-num { font-size: 40px; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<main>
+  <section class="panel cover" id="cover" data-title="封面" data-narrate="一眼千年，给壁画看病的人。莫高窟的壁画正在老去，一群年轻人用注射器、棉球、算法和数据库，与时间赛跑。">
+    <div class="cover-bg"></div>
+    <div class="cover-credit">图片：敦煌研究院供图 / 敦煌研究院官网</div>
+    <div class="cover-content">
+      <p class="eyebrow reveal">融合新闻作品 · 课堂作业</p>
+      <h1 class="reveal">一眼千年<span>给壁画看病的人</span></h1>
+      <p class="lede reveal">莫高窟的壁画正在老去。一群年轻人用注射器、棉球、算法和数据库，与时间赛跑——他们不是画师，而是壁画的“医生”。</p>
+      <div class="cover-meta reveal">
+        <span>题材：敦煌壁画修复</span>
+        <span>形式：交互 H5 · 纪录短片 · 数据图表 · 语音导览</span>
+        <span>基于公开报道整理与二次创作</span>
+      </div>
+      <a class="scroll-hint" href="#facts">向下滚动 <span>↓</span></a>
+    </div>
+  </section>
+
+  <section class="panel" id="facts" data-narrate="莫高窟现存735个洞窟，其中492个保存有壁画和彩塑，壁画总面积约4.5万平方米。历经千年，壁画面临起甲、空鼓、酥碱、烟熏等病害。修复，是与时间的赛跑。">
+    <div class="wrap reveal">
+      <div class="section-index">01 / 新闻现场</div>
+      <h2>一座洞窟，<br>就是一场与时间的赛跑</h2>
+      <p class="lede">敦煌莫高窟始建于公元366年。现存735个洞窟中，492个保存有壁画和彩塑。壁画由泥土、木材、麦草和矿物颜料构成，风沙、温湿度变化与游客到访，都在让它们缓慢衰退。</p>
+      <div class="stat-grid">
+        <div class="stat"><strong data-count="735">0</strong><span>现存洞窟</span><em>莫高窟，公元366年起营建</em></div>
+        <div class="stat"><strong data-count="492">0</strong><span>存有壁画与彩塑的洞窟</span><em>数据来源：甘肃省文旅厅 2023</em></div>
+        <div class="stat"><strong data-count="4.5" data-decimal="1">0</strong><span>万平方米壁画</span><em>约 45,000 平方米</em></div>
+        <div class="stat"><strong data-count="2400" data-suffix="+">0</strong><span>身彩塑</span><em>数据来源：央广网 2026</em></div>
+      </div>
+      <p class="source" style="margin-top:18px">资料来源：甘肃省文化和旅游厅《守护千年敦煌》（2023）；央广网《莫高窟：时间留下来的“珍宝”》（2026）；中国日报网《数字敦煌》（2021）。</p>
+    </div>
+  </section>
+
+  <section id="diseases" class="panel" data-narrate="壁画也会生病。这四个名字是文保行话：起甲，就是颜料层像墙皮一样翘了起来，最危险；空鼓，是壁画和墙之间空了，敲上去咚咚响；酥碱，是盐在墙里结晶，把泥层撑得掉渣；烟熏，是香火把壁画熏黑了。每一种病害，都需要不同的治疗方案。">
+    <div class="wrap reveal">
+      <div class="section-index">02 / 病害诊断</div>
+      <h2>壁画也会“生病”</h2>
+      <p class="lede">古代壁画和人一样，也会“生病”。下面四个名字是文保行话，点击标签，看看壁画医生面对的四种典型病害。</p>
+
+      <div class="disease-tabs" role="tablist" aria-label="壁画病害类型">
+        <button class="active" data-state="flaking" aria-selected="true">起甲<span>翘皮卷边</span></button>
+        <button data-state="hollow" aria-selected="false">空鼓<span>墙体脱开</span></button>
+        <button data-state="salt" aria-selected="false">酥碱<span>返盐掉渣</span></button>
+        <button data-state="smoke" aria-selected="false">烟熏<span>香火熏黑</span></button>
+      </div>
+
+      <div class="disease-card">
+        <div class="wall" data-state="flaking" id="wall" aria-label="壁画病害示意动画">
+          <div class="paint-flake"></div>
+        </div>
+        <div class="disease-copy" id="diseaseCopy" aria-live="polite">
+          <h3>起甲：颜料层翘皮卷边</h3>
+          <p class="plain">就像墙皮受潮卷了边。壁画最外面那层薄薄的颜料翘起来、和墙分了家，再不处理就会成片掉落。</p>
+          <p>专业解释：颜料层与地仗层分离、翘起。若不及时干预，色彩会大面积脱落，造成不可逆损伤。敦煌研究院称其为“危害性极强”的病害。</p>
+          <ul>
+            <li>典型场景：莫高窟第126窟为碎片状起甲，第169窟为大片状起甲</li>
+            <li>核心技艺：软化 → 注射黏接剂 → 棉球滚压回贴</li>
+          </ul>
+          <p class="source">资料：敦煌研究院《我省“壁画医生”亮相世界技能博览会》（2026）；《千年壁画前，青春与科技并肩》（2026）。示意图为原创绘制。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="process" class="panel" data-narrate="修复一场壁画，像给病人做手术：先勘察检测，再在实验室筛选材料，然后除尘、软化、注射、回贴，最后数字存档。每一步都要最小干预，不能二次美化。">
+    <div class="wrap reveal">
+      <div class="section-index">03 / 修复手术</div>
+      <h2>一场不能重来的“手术”</h2>
+      <p class="lede">从勘察到回贴，修复师遵循“最小干预”“不改变文物原状”。他们反复强调六个字：治病不整容。</p>
+
+      <div class="step-tabs" role="tablist" aria-label="壁画修复流程">
+        <button class="active" data-step="0">01 勘察</button>
+        <button data-step="1">02 试验</button>
+        <button data-step="2">03 除尘</button>
+        <button data-step="3">04 软化</button>
+        <button data-step="4">05 回贴</button>
+        <button data-step="5">06 存档</button>
+      </div>
+
+      <div class="step-detail" aria-live="polite">
+        <div class="step-num" id="stepNum">01</div>
+        <div>
+          <h3 id="stepTitle">病害勘察与评估</h3>
+          <p id="stepText">修复前要开展病害勘察、仪器检测、溯源病害成因；厘清历史、艺术与科学价值，并监测洞窟环境。真实修复远比舞台演示漫长复杂。</p>
+          <span class="tool" id="stepTool">工具：X射线荧光 / 拉曼光谱 / 监测传感器</span>
+        </div>
+      </div>
+      <div class="split" style="margin-top:56px">
+        <figure class="figure" style="height:360px">
+          <img src="https://dunhuang-mural.app.workbuddy.host/assets/restoration-demo.jpg?sharecode=BWX7KDD6QW" alt="壁画修复技艺展演现场，大屏展示修复细节">
+          <figcaption>敦煌研究院壁画修复团队在世界技能博览会展示“起甲回贴”。图片：敦煌研究院 / 新甘肃客户端</figcaption>
+        </figure>
+        <div>
+          <div class="quote-block">
+            “古代壁画和人一样，也会‘生病’，需要‘壁画医生’精准诊断、悉心治疗。”
+            <small>——樊再轩，敦煌研究院研究馆员、2025年“大国工匠年度人物”</small>
+          </div>
+          <p class="small">一个60厘米×1米的模拟壁画试块，20分钟只修复完成一小块起甲病害。整块壁画需要两三个月，一个洞窟可能需要十多年甚至更久。</p>
+          <p class="source">资料：敦煌研究院（2026）；中国甘肃网《在世界技能大赛，看甘肃“壁画医生”如何做手术》（2026）。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="people" class="panel" data-narrate="敦煌研究院文保中心有一百多位修复师，四十岁以下占三分之二，九五后成为骨干，零零后也加入进来。新人至少经过三年系统训练，才有机会接触真实壁画修复。">
+    <div class="wrap reveal">
+      <div class="section-index">04 / 青春接力</div>
+      <h2>昏暗洞窟里的年轻人</h2>
+      <div class="video-grid">
+        <div>
+          <div class="video-box">
+            <video controls="" preload="metadata" poster="https://dunhuang-mural.app.workbuddy.host/assets/video-poster.jpg?sharecode=BWX7KDD6QW" playsinline="">
+              <source src="https://dunhuang-mural.app.workbuddy.host/assets/ageless-dunhuang.mp4?sharecode=BWX7KDD6QW" type="video/mp4">
+              您的浏览器不支持视频播放，请下载后观看。
+            </video>
+          </div>
+          <div class="video-note">视频《Ageless: Dunhuang heritage protected across generations》｜CGTN 2024-09-23｜3分21秒｜仅用于课堂作业展示，版权归CGTN所有。</div>
+        </div>
+        <div>
+          <h3>100+ 位修复师<br>2/3 在 40 岁以下</h3>
+          <div class="quote-card">
+            <p>“我刚进院的时候，并没有直接拿到修复工具上手修壁画。最开始的主要工作就是做资料记录。”</p>
+            <cite>——唐泽祖，00后文物修复师</cite>
+          </div>
+          <div class="quote-card">
+            <p>“修复师不是创作者，不能二次美化、不能主观臆造。”</p>
+            <cite>——水碧纹，敦煌研究院文物保护技术服务中心副主任</cite>
+          </div>
+          <p class="small">一名新人至少经过3年系统训练，在模拟试块上完成大量实操，才有机会接触难度较低的真实壁画修复任务。</p>
+          <p class="source">资料：敦煌研究院《千年壁画前，青春与科技并肩》（2026）。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="digital" class="panel" data-narrate="数字敦煌正让壁画在云端获得第二次生命。截至2024年，团队完成295个洞窟、约2.8万平方米壁画采集；数字化资源让三十个洞窟在全球共享，覆盖七十八个国家。">
+    <div class="wrap reveal">
+      <div class="section-index">05 / 数字永生</div>
+      <h2>把壁画，<br>搬到时间的另一边</h2>
+      <p class="lede">实体修复守住岁月痕迹，数字技术则记录当下的真实状态。2016年“数字敦煌”资源库上线，30个洞窟的高清图像与全景漫游向全球开放。</p>
+
+      <div class="chart-grid">
+        <div class="chart-card">
+          <h3>数字化采集进度</h3>
+          <div class="bar-row">
+            <div class="bar-label"><span>洞窟采集（295 / 492）</span><strong>约60%</strong></div>
+            <div class="bar-track"><div class="bar-fill" data-width="60"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label"><span>壁画面积（2.8万 / 4.5万㎡）</span><strong>约62%</strong></div>
+            <div class="bar-track"><div class="bar-fill" data-width="62"></div></div>
+          </div>
+          <p class="source">据公开报道数据计算：截至2024年完成295个洞窟采集、约2.8万平方米壁画；莫高窟492个洞窟存有壁画彩塑、壁画约4.5万平方米。不同报道口径略有差异。</p>
+        </div>
+        <div class="chart-card">
+          <h3>青年保护队</h3>
+          <div class="donut-wrap">
+            <div class="donut" role="img" aria-label="35岁以下队员占比超过六成"></div>
+            <div>
+              <p style="font-family:var(--serif);font-size:24px;color:var(--sand);margin:0">110 人</p>
+              <p class="small">敦煌研究院文物数字化保护团队<br>35周岁以下占比超过六成</p>
+              <p class="source">2024年获中国青年五四奖章集体</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="metric-list">
+        <div class="metric"><strong>2016</strong><span>“数字敦煌”资源库上线</span></div>
+        <div class="metric"><strong>30</strong><span>个洞窟整窟高清图像全球共享</span></div>
+        <div class="metric"><strong>78</strong><span>个国家覆盖数字敦煌用户</span></div>
+        <div class="metric"><strong>500TB+</strong><span>截至2024年底数字化成果</span></div>
+      </div>
+      <p class="source" style="margin-top:16px">资料：人民网《推动遗产保护与交流互鉴 中国青年已成为活跃力量》（2025）；央广网（2026）；中国日报网（2021）。</p>
+
+      <div class="split" style="margin-top:58px">
+        <figure class="figure" style="height:330px"><img src="https://dunhuang-mural.app.workbuddy.host/assets/digital-collection.jpg?sharecode=BWX7KDD6QW" alt="数字化人员在洞窟内采集壁画图像"><figcaption>数字化人员在洞窟内作业。图片：CGTN / 敦煌研究院提供</figcaption></figure>
+        <figure class="figure" style="height:330px"><img src="https://dunhuang-mural.app.workbuddy.host/assets/digital-immersive.jpg?sharecode=BWX7KDD6QW" alt="球幕影院展示数字敦煌洞窟影像"><figcaption>游客在数字展示中心观看洞窟影像。图片：CGTN / 敦煌研究院提供</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="gallery" class="panel" data-narrate="壁画之美，藏在细节里。点击图片可以放大查看：洞窟外景、修复现场、数字化采集与修复技艺展演。所有图片均标注来源。">
+    <div class="wrap reveal">
+      <div class="section-index">06 / 图像档案</div>
+      <h2>把细节，交还给观众</h2>
+      <p class="lede">点击图片放大。每一张图都来自公开报道，均标注来源。</p>
+      <div class="gallery">
+        <figure class="gallery-item" data-full="https://dunhuang-mural.app.workbuddy.host/assets/hero-caves.jpg?sharecode=BWX7KDD6QW" data-caption="莫高窟外景。图片：敦煌研究院供图 / 敦煌研究院官网（2026）">
+          <img src="https://dunhuang-mural.app.workbuddy.host/assets/hero-caves.jpg?sharecode=BWX7KDD6QW" alt="莫高窟九层楼与崖壁外景"><figcaption>莫高窟外景</figcaption>
+        </figure>
+        <figure class="gallery-item" data-full="https://dunhuang-mural.app.workbuddy.host/assets/restoration-cave.jpg?sharecode=BWX7KDD6QW" data-caption="修复人员在洞窟内开展壁画修复。图片：敦煌研究院供图">
+          <img src="https://dunhuang-mural.app.workbuddy.host/assets/restoration-cave.jpg?sharecode=BWX7KDD6QW" alt="洞窟内的壁画修复工作现场"><figcaption>洞窟修复现场</figcaption>
+        </figure>
+        <figure class="gallery-item" data-full="https://dunhuang-mural.app.workbuddy.host/assets/digital-collection.jpg?sharecode=BWX7KDD6QW" data-caption="数字化采集现场。图片：CGTN / 敦煌研究院提供">
+          <img src="https://dunhuang-mural.app.workbuddy.host/assets/digital-collection.jpg?sharecode=BWX7KDD6QW" alt="壁画数字化采集工作"><figcaption>数字化采集</figcaption>
+        </figure>
+        <figure class="gallery-item" data-full="https://dunhuang-mural.app.workbuddy.host/assets/restoration-demo.jpg?sharecode=BWX7KDD6QW" data-caption="古代壁画保护修复技艺展演。图片：敦煌研究院 / 新甘肃客户端">
+          <img src="https://dunhuang-mural.app.workbuddy.host/assets/restoration-demo.jpg?sharecode=BWX7KDD6QW" alt="壁画修复技艺展演"><figcaption>修复技艺展演</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="ending" class="panel" data-narrate="修复的底线，是敬畏。治病不整容，加固不改貌。我们记录壁画，不是为了改写它，而是为了把它交给下一个千年。">
+    <div class="wrap reveal" style="text-align:center">
+      <div class="section-index" style="justify-content:center">07 / 创作手记</div>
+      <h2 style="font-size:clamp(38px,6vw,82px)">治病不整容<br><span class="gold">加固不改貌</span></h2>
+      <div class="quote-block" style="max-width:680px;margin:36px auto;text-align:left">
+        “我们可以依靠数字化、虚拟复原开展研究展示，但实体壁画要守住岁月痕迹，不能过度修复。”
+        
+      </div>
+      <p class="lede" style="margin:0 auto 34px">这不是一篇“把壁画修成新画”的报道。我们想呈现的是：修复师如何在“不作为”与“过度干预”之间，守住一条几乎看不见的线。</p>
+      <p class="small">作品形式：交互网页 / 数据可视化 / 纪录视频 / 音频导览 / 新闻图片<br>制作：第__组 · 成员：____、____、____、____（请填写）</p>
+
+      <div style="margin-top:52px;border-top:1px solid var(--line);padding-top:24px;text-align:left">
+        <h3 style="font-size:16px;margin-bottom:12px">资料来源与版权说明</h3>
+        <p class="source">
+          1. 敦煌研究院：《我省“壁画医生”亮相世界技能博览会》（2026-09-27）；《千年壁画前，青春与科技并肩》（2026-10-11）。<br>
+          2. 新华网：《敦煌研究院文物保护团队：延续文化瑰宝的千年神韵风采》（2024-08-11，来源《光明日报》）。<br>
+          3. 人民网：《推动遗产保护与交流互鉴 中国青年已成为活跃力量》（2025-05-07）；人民日报客户端相关报道。<br>
+          4. 甘肃省文化和旅游厅：《守护千年敦煌》（2023）；央广网《莫高窟：时间留下来的“珍宝”》（2026）。<br>
+          5. CGTN：《Ageless: Dunhuang heritage protected across generations》（2024-09-23）；《Young technicians use digital technology to preserve cultural relics in Dunhuang》（2023-09-11）。<br>
+          6. 中国日报网：《数字敦煌：一眼千年，回首又见画中人》（2021-01-25）。
+        </p>
+        <p class="source" style="margin-top:12px">本作品为课程作业，引用图片与视频仅用于课堂展示，版权归原作者及发布机构所有；原创部分包括页面设计、交互、数据图表与病害示意图。</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="side-nav" aria-label="页面导航">
+  <a href="#cover" class="active"><span>封面</span></a>
+  <a href="#facts"><span>01 新闻现场</span></a>
+  <a href="#diseases"><span>02 病害诊断</span></a>
+  <a href="#process"><span>03 修复手术</span></a>
+  <a href="#people"><span>04 青春接力</span></a>
+  <a href="#digital"><span>05 数字永生</span></a>
+  <a href="#gallery"><span>06 图像档案</span></a>
+  <a href="#ending"><span>07 创作手记</span></a>
+</nav>
+
+<button class="audio-btn" id="audioBtn" aria-label="朗读当前段落">🔊 朗读本段</button>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="图片放大查看">
+  <button id="lightboxClose" style="position:absolute;top:26px;right:32px;background:none;border:1px solid var(--line);color:var(--paper);padding:8px 14px;cursor:pointer">关闭</button>
+  <div class="lightbox-inner">
+    <img id="lightboxImg" src="" alt="">
+    <p id="lightboxCap"></p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var revealEls = document.querySelectorAll('.reveal');
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in');
+        observer.unobserve(entry.target);
+        animateStats(entry.target);
+        animateBars(entry.target);
+      }
+    });
+  }, { threshold: 0.18 });
+  revealEls.forEach(function (el) { observer.observe(el); });
+
+  function animateStats(scope) {
+    scope.querySelectorAll('[data-count]').forEach(function (el) {
+      if (el.dataset.done) return;
+      el.dataset.done = '1';
+      var target = parseFloat(el.dataset.count);
+      var decimals = parseInt(el.dataset.decimal || '0', 10);
+      var suffix = el.dataset.suffix || '';
+      var start = performance.now();
+      function frame(now) {
+        var p = Math.min((now - start) / 1300, 1);
+        var eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = (target * eased).toFixed(decimals) + suffix;
+        if (p < 1) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+  function animateBars(scope) {
+    scope.querySelectorAll('[data-width]').forEach(function (el) {
+      setTimeout(function () { el.style.width = el.dataset.width + '%'; }, 120);
+    });
+  }
+
+  var diseases = {
+    flaking: {
+      title: '起甲：颜料层翘皮卷边',
+      plain: '就像墙皮受潮卷了边。壁画最外面那层薄薄的颜料翘起来、和墙分了家，再不处理就会成片掉落。',
+      body: '专业解释：颜料层与地仗层分离、翘起。若不及时干预，色彩会大面积脱落，造成不可逆损伤。敦煌研究院称其为“危害性极强”的病害。',
+      list: ['典型场景：莫高窟第126窟为碎片状起甲，第169窟为大片状起甲', '核心技艺：软化 → 注射黏接剂 → 棉球滚压回贴']
+    },
+    hollow: {
+      title: '空鼓：壁画与墙体“分了家”',
+      plain: '像瓷砖贴空了。壁画和后面的墙之间出现空隙，轻敲会“咚咚”响，空得越大，整片越容易脱落。',
+      body: '专业解释：壁画地仗层与崖体之间出现空隙，轻敲有空响。随着空隙扩大，壁画可能成片脱落。第454窟就叠加了空鼓与烟熏病害，长期封闭保护。',
+      list: ['治理思路：先加固空鼓区域，再处理表层污染', '原则：保持稳定优先于“看起来新”']
+    },
+    salt: {
+      title: '酥碱：盐在壁画里“长出来”',
+      plain: '像墙根返潮起了白霜。盐分在壁画内部结晶，把泥层撑得酥松，一抠就掉渣。',
+      body: '专业解释：温湿度变化使可溶盐反复结晶、溶解，地仗层逐渐粉化、酥松。盐霜像细小的白点，从壁画内部把结构一点点撑坏。',
+      list: ['难点：盐分随环境迁移，治理需要长期监测', '相关技术：环境控制、脱盐材料与预防性保护']
+    },
+    smoke: {
+      title: '烟熏：香火留下的黑色记忆',
+      plain: '像白墙被灶烟熏黑。洞窟长期焚香，厚厚的黑灰盖住画面，得用柔软的海绵一点点吸下来。',
+      body: '专业解释：第454窟曾被当作民间信仰场所，长期焚香祭祀，厚重烟熏覆盖壁画。常规化学清洗会让烟灰晕染扩散，团队最终改用柔性纳米海绵物理吸附。',
+      list: ['2024年10月：第454窟修复项目启动', '2025年5月：纳米海绵清洁技术大面积推广']
+    }
+  };
+  document.querySelectorAll('.disease-tabs button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.dataset.state;
+      document.querySelectorAll('.disease-tabs button').forEach(function (b) {
+        b.classList.toggle('active', b === btn);
+        b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+      });
+      document.getElementById('wall').dataset.state = key;
+      var d = diseases[key];
+      document.getElementById('diseaseCopy').innerHTML =
+        '<h3>' + d.title + '</h3><p class="plain">' + d.plain + '</p><p>' + d.body + '</p><ul><li>' + d.list.join('</li><li>') + '</li></ul>' +
+        '<p class="source">资料：敦煌研究院相关报道（2026）。示意图为原创绘制。</p>';
+    });
+  });
+
+  var steps = [
+    { n: '01', t: '病害勘察与评估', x: '修复前要开展病害勘察、仪器检测、溯源病害成因；厘清历史、艺术与科学价值，并监测洞窟环境。真实修复远比舞台演示漫长复杂。', tool: '工具：X射线荧光 / 拉曼光谱 / 监测传感器' },
+    { n: '02', t: '实验室筛选材料', x: '在实验室反复筛选、调试修复材料与工艺，经过层层论证，方能动手。新材料必须经过充分试验和时间检验，确认安全有效后才能进入洞窟。', tool: '关键词：最小干预 / 不改变原状 / 安全性验证' },
+    { n: '03', t: '除尘与清理', x: '用羊毛刷、棉球等工具轻轻清除浮土、泥垢和表层污染物。第454窟的烟熏治理中，团队改用纳米海绵物理吸附，避免化学材料让烟灰扩散。', tool: '工具：羊毛刷 / 棉球 / 柔性纳米海绵' },
+    { n: '04', t: '软化颜料层', x: '对薄脆如纸的起甲颜料层作软化处理，让卷曲的颜料片恢复柔韧性，为回贴做准备。力度、时间与材料浓度都要精确控制。', tool: '关键：薄脆颜料层，分毫不能出错' },
+    { n: '05', t: '注射黏接与滚压回贴', x: '用注射器向颜料夹层精准注射黏接剂，复位后用棉球轻柔滚压，排净夹层空气，让颜料层与地仗紧密贴合。这是整套流程中难度最高的一环。', tool: '核心技艺：起甲回贴' },
+    { n: '06', t: '记录与数字存档', x: '拍摄病害影像、撰写施工日志、记录修复前后状态；数字化的洞窟数据则用于研究、展示和虚拟复原，让壁画在云端获得“第二次生命”。', tool: '产出：病害档案 / 施工日志 / 数字模型' }
+  ];
+  document.querySelectorAll('.step-tabs button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var s = steps[parseInt(btn.dataset.step, 10)];
+      document.querySelectorAll('.step-tabs button').forEach(function (b) { b.classList.toggle('active', b === btn); });
+      document.getElementById('stepNum').textContent = s.n;
+      document.getElementById('stepTitle').textContent = s.t;
+      document.getElementById('stepText').textContent = s.x;
+      document.getElementById('stepTool').textContent = s.tool;
+    });
+  });
+
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section.panel'));
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.side-nav a'));
+  var progress = document.getElementById('progress');
+  function onScroll() {
+    var h = document.documentElement;
+    var p = h.scrollTop / (h.scrollHeight - h.clientHeight || 1);
+    progress.style.width = (p * 100) + '%';
+    var current = sections[0];
+    sections.forEach(function (sec) {
+      if (sec.getBoundingClientRect().top <= window.innerHeight * 0.45) current = sec;
+    });
+    navLinks.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current.id);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  var audioBtn = document.getElementById('audioBtn');
+  var speaking = false;
+  audioBtn.addEventListener('click', function () {
+    if (!('speechSynthesis' in window)) {
+      audioBtn.textContent = '当前浏览器不支持朗读';
+      return;
+    }
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      audioBtn.classList.remove('playing');
+      audioBtn.textContent = '◉ 朗读本段';
+      speaking = false;
+      return;
+    }
+    var current = sections[0];
+    sections.forEach(function (sec) {
+      if (sec.getBoundingClientRect().top <= window.innerHeight * 0.45) current = sec;
+    });
+    var text = current.dataset.narrate || current.innerText.slice(0, 260);
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN';
+    u.rate = 0.96;
+    u.onend = function () {
+      speaking = false;
+      audioBtn.classList.remove('playing');
+      audioBtn.textContent = '◉ 朗读本段';
+    };
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+    speaking = true;
+    audioBtn.classList.add('playing');
+    audioBtn.textContent = '■ 停止朗读';
+  });
+
+  var lightbox = document.getElementById('lightbox');
+  document.querySelectorAll('.gallery-item').forEach(function (item) {
+    item.addEventListener('click', function () {
+      document.getElementById('lightboxImg').src = item.dataset.full;
+      document.getElementById('lightboxImg').alt = item.querySelector('img').alt;
+      document.getElementById('lightboxCap').textContent = item.dataset.caption;
+      lightbox.classList.add('open');
+    });
+  });
+  function closeLightbox() { lightbox.classList.remove('open'); }
+  document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
+  lightbox.addEventListener('click', function (e) { if (e.target === lightbox) closeLightbox(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeLightbox(); });
+})();
+</script>
+
+
+</body></html>
