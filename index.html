@@ -107,11 +107,23 @@
     content: "";
     position: absolute;
     inset: 0;
-    background:
-      radial-gradient(circle at 12% 20%, rgba(217,164,65,.08), transparent 32%),
-      radial-gradient(circle at 88% 78%, rgba(127,168,152,.07), transparent 30%);
+    background-image:
+      radial-gradient(circle at 12% 20%, rgba(217,164,65,.10), transparent 32%),
+      radial-gradient(circle at 88% 78%, rgba(127,168,152,.08), transparent 30%),
+      linear-gradient(180deg, rgba(23,19,14,.84) 0%, rgba(23,19,14,.70) 48%, rgba(23,19,14,.93) 100%),
+      var(--bg-img, none);
+    background-size: cover;
+    background-position: center, center, center, var(--bg-pos, center);
+    background-repeat: no-repeat;
     pointer-events: none;
   }
+  #facts    { --bg-img: url("https://dunhuang-mural.app.workbuddy.host/assets/hero-caves.jpg?sharecode=BWX7KDD6QW"); --bg-pos: center 32%; }
+  #diseases { --bg-img: url("https://dunhuang-mural.app.workbuddy.host/assets/restoration-cave.jpg?sharecode=BWX7KDD6QW"); --bg-pos: center 45%; }
+  #process  { --bg-img: url("https://dunhuang-mural.app.workbuddy.host/assets/restoration-demo.jpg?sharecode=BWX7KDD6QW"); --bg-pos: center 40%; }
+  #people   { --bg-img: url("https://dunhuang-mural.app.workbuddy.host/assets/video-poster.jpg?sharecode=BWX7KDD6QW"); --bg-pos: center 42%; }
+  #digital  { --bg-img: url("https://dunhuang-mural.app.workbuddy.host/assets/digital-immersive.jpg?sharecode=BWX7KDD6QW"); --bg-pos: center 50%; }
+  #gallery  { --bg-img: url("https://dunhuang-mural.app.workbuddy.host/assets/digital-collection.jpg?sharecode=BWX7KDD6QW"); --bg-pos: center 40%; }
+  #ending   { --bg-img: url("https://dunhuang-mural.app.workbuddy.host/assets/hero-caves.jpg?sharecode=BWX7KDD6QW"); --bg-pos: center 68%; }
   .wrap { position: relative; max-width: 1120px; margin: 0 auto; width: 100%; }
 
   .eyebrow {
@@ -138,12 +150,33 @@
     justify-content: flex-end;
     background: #0d0b08;
   }
+  .cover::before { display: none; }
   .cover-bg {
     position: absolute; inset: 0;
     background-image: url("https://dunhuang-mural.app.workbuddy.host/assets/hero-caves.jpg?sharecode=BWX7KDD6QW");
     background-size: cover;
     background-position: center 42%;
     filter: saturate(.75) contrast(1.05);
+  }
+  .cover-slide {
+    position: absolute; inset: 0;
+    background-size: cover;
+    opacity: 0;
+    animation: coverFade 24s ease-in-out infinite;
+  }
+  .cover-slide.s2 {
+    background-image: url("https://dunhuang-mural.app.workbuddy.host/assets/restoration-cave.jpg?sharecode=BWX7KDD6QW");
+    background-position: center 45%;
+  }
+  .cover-slide.s3 {
+    background-image: url("https://dunhuang-mural.app.workbuddy.host/assets/digital-immersive.jpg?sharecode=BWX7KDD6QW");
+    background-position: center 50%;
+    animation-delay: 12s;
+  }
+  @keyframes coverFade {
+    0%, 30%  { opacity: 0; }
+    42%, 88% { opacity: 1; }
+    100%     { opacity: 0; }
   }
   .cover-bg::after {
     content: "";
@@ -459,7 +492,7 @@
 
 <main>
   <section class="panel cover" id="cover" data-title="封面" data-narrate="一眼千年，给壁画看病的人。莫高窟的壁画正在老去，一群年轻人用注射器、棉球、算法和数据库，与时间赛跑。">
-    <div class="cover-bg"></div>
+    <div class="cover-bg"><span class="cover-slide s2"></span><span class="cover-slide s3"></span></div>
     <div class="cover-credit">图片：敦煌研究院供图 / 敦煌研究院官网</div>
     <div class="cover-content">
       <h1 class="reveal">一眼千年<span>给壁画看病的人</span></h1>
